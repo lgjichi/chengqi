@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  moonbit:
+    name: Ubuntu clean checkout
+    runs-on: ubuntu-24.04
+    env:
+      MOON_HOME: ${{ github.workspace }}/.moon
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install MoonBit
+        run: curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+
+      - name: Build and test
+        run: node scripts/build.mjs
+
+      - name: Run CLI tests
+        run: node scripts/cli-tests.mjs
+
+      - name: Run web tests
+        run: node --test web/*.test.mjs

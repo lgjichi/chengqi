@@ -52,13 +52,33 @@ moon test --target js
 moon build --target js
 ```
 
-三条命令也可以一次执行：
+Windows 可以一次执行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1
 ```
 
-`scripts/build.ps1` 会把 MoonBit 的 JavaScript 产物复制到 `web/vendor/chengqi.js`。浏览器只导入这一个模块，并调用 `chengqi_dispatch`。
+macOS、Linux 和 Windows 也可以使用同一条 Node.js 命令：
+
+```sh
+node scripts/build.mjs
+```
+
+`scripts/build.ps1` 与 `scripts/build.mjs` 都会检查、测试、构建，然后把 MoonBit 的 JavaScript 产物复制到 `web/vendor/chengqi.js`。浏览器只导入这一个模块，并调用 `chengqi_dispatch`。
+
+CLI 的成功与失败退出码用真实子进程检查：
+
+```sh
+node scripts/cli-tests.mjs
+```
+
+它覆盖 `check`、`diff`、`export` 和 `samples` 的成功路径，以及文件缺失、文件为空、路径是目录和无法生成账本时的非零退出码。浏览器回归使用：
+
+```sh
+node --test web/*.test.mjs
+```
+
+如果 `moon` 不在 `PATH` 里，先设置官方安装脚本使用的 `MOON_HOME`。Windows 默认是 `%LOCALAPPDATA%\Programs\moonbit`，Unix 默认是 `~/.moon`。
 
 核验一份文稿：
 

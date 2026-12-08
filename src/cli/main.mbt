@@ -1,9 +1,11 @@
 extern "js" fn read_text(path : String) -> String =
   #| function(path) {
   #|   try {
-  #|     return require("fs").readFileSync(path, "utf8");
+  #|     const text = require("fs").readFileSync(path, "utf8");
+  #|     return typeof text === "string" ? text : "";
   #|   } catch (error) {
-  #|     return "";
+  #|     const detail = error && error.message ? String(error.message) : String(error);
+  #|     return "\u0000" + detail;
   #|   }
   #| }
 
@@ -38,11 +40,31 @@ fn command_at(args : Array[String]) -> Int32 {
 }
 
 fn read_deal(path : String) -> String? {
-  if file_exists(path) {
-    Some(read_text(path))
-  } else {
+  if !file_exists(path) {
     println("找不到文件：" + path)
     None
+  } else {
+    let text = read_text(path)
+    if text.length() > 0 && text[0] == '\u{0000}' {
+      println("读取文件失败：" + path)
+      println(text.substring(start=1))
+      None
+    } else {
+      Some(text)
+    }
+  }
+}
+
+fn read_required(path : String) -> String? {
+  match read_deal(path) {
+    None => None
+    Some(source) =>
+      if source == "" {
+        println("文件为空：" + path)
+        None
+      } else {
+        Some(source)
+      }
   }
 }
 
@@ -83,7 +105,7 @@ fn print_ledger(ledger : @core.Ledger) -> Unit {
 }
 
 fn run_check(path : String) -> Int32 {
-  match read_deal(path) {
+  match read_required(path) {
     None => 1
     Some(source) => {
       let result = @core.evaluate_source(source, @core.Scenario::identity())
@@ -97,7 +119,7 @@ fn run_check(path : String) -> Int32 {
 }
 
 fn run_diff(left_path : String, right_path : String) -> Int32 {
-  match (read_deal(left_path), read_deal(right_path)) {
+  match (read_required(left_path), read_required(right_path)) {
     (Some(left), Some(right)) => {
       let outcome = @core.diff_sources(left, right)
       print_diagnostics("基线诊断", outcome.left_diagnostics)
@@ -135,7 +157,7 @@ fn run_diff(left_path : String, right_path : String) -> Int32 {
 }
 
 fn run_export(path : String) -> Int32 {
-  match read_deal(path) {
+  match read_required(path) {
     None => 1
     Some(source) => {
       let (markdown, diagnostics) = @core.export_markdown(source, @core.Scenario::identity())
