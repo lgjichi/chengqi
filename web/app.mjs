@@ -676,54 +676,83 @@ function bindScenario() {
   });
 }
 
-function clientPaper(model) {
-  const paper = el("div");
-  paper.append(el("p", "doc-kicker", "报价单"), el("h3", "", model.title || "未命名项目"));
-  const meta = el("p", "", "");
-  meta.append(
-    document.createTextNode("客户 "),
-    el("b", "", model.client || ""),
-    document.createTextNode(" · 版本 "),
-    el("b", "", model.version || ""),
-  );
-  paper.appendChild(meta);
-  paper.appendChild(el("h4", "", "交付物"));
-  paper.appendChild(simpleTable(
-    ["事项", "工期", "金额"],
-    (model.items || []).map((item) => [item.name, item.days ? `${item.days}` : "", item.amount || ""]),
-  ));
-  paper.appendChild(el("h4", "", "付款节点"));
-  paper.appendChild(simpleTable(
-    ["节点", "时间", "金额"],
-    (model.payments || []).map((item) => [item.name, item.when || "", item.amount || ""]),
-  ));
-  paper.appendChild(el("p", "total", model.total || ""));
-  if (model.total_upper) paper.appendChild(el("p", "", model.total_upper));
-  if (model.tax_note) paper.appendChild(el("p", "", model.tax_note));
-  if (model.note) paper.appendChild(el("p", "", model.note));
-  return paper;
+function isRuleRow(line) {
+  return /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(line.trim());
 }
 
-function simpleTable(headers, rows) {
-  const table = document.createElement("table");
-  const head = document.createElement("tr");
-  headers.forEach((header, index) => head.appendChild(el("th", index === headers.length - 1 ? "num" : "", header)));
-  table.appendChild(head);
-  rows.forEach((row) => {
-    const line = document.createElement("tr");
-    row.forEach((cell, index) => line.appendChild(el("td", index === row.length - 1 ? "num" : "", cell)));
-    table.appendChild(line);
+function splitCells(line) {
+  let body = line.trim();
+  if (body.startsWith("|")) body = body.slice(1);
+  if (body.endsWith("|")) body = body.slice(0, -1);
+  const cells = [];
+  let current = "";
+  for (let index = 0; index < body.length; index += 1) {
+    const char = body[index];
+    const next = body[index + 1];
+    if (char === "\\" && (next === "|" || next === "\\")) {
+      current += next;
+      index += 1;
+    } else if (char === "|") {
+      cells.push(current.trim());
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+function alignments(rule) {
+  return splitCells(rule).map((cell) => {
+    const right = cell.endsWith(":");
+    const left = cell.startsWith(":");
+    if (right && !left) return "num";
+    return "";
   });
+}
+
+function appendCells(row, tag, cells, classes) {
+  cells.forEach((cell, index) => row.appendChild(el(tag, classes[index] || "", cell)));
+}
+
+function markdownTable(header, aligns, body) {
+  const table = document.createElement("table");
+  const thead = document.createElement("thead");
+  const head = document.createElement("tr");
+  appendCells(head, "th", header, aligns);
+  thead.appendChild(head);
+  const tbody = document.createElement("tbody");
+  body.forEach((cells) => {
+    const line = document.createElement("tr");
+    appendCells(line, "td", cells, aligns);
+    tbody.appendChild(line);
+  });
+  table.append(thead, tbody);
   return table;
 }
 
-function renderMarkdown(markdown) {
+export function renderMarkdown(markdown) {
   const host = el("div");
-  String(markdown || "").split(/\n/).forEach((line) => {
-    if (line.startsWith("# ")) host.appendChild(el("h3", "", line.slice(2)));
+  const lines = String(markdown || "").split(/\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const next = lines[index + 1] || "";
+    if (line.trim().startsWith("|") && isRuleRow(next)) {
+      const header = splitCells(line);
+      const aligns = alignments(next);
+      const body = [];
+      index += 2;
+      while (index < lines.length && lines[index].trim().startsWith("|")) {
+        body.push(splitCells(lines[index]));
+        index += 1;
+      }
+      index -= 1;
+      host.appendChild(markdownTable(header, aligns, body));
+    } else if (line.startsWith("# ")) host.appendChild(el("h3", "", line.slice(2)));
     else if (line.startsWith("## ")) host.appendChild(el("h4", "", line.slice(3)));
     else if (line.trim()) host.appendChild(el("p", "", line));
-  });
+  }
   return host;
 }
 
