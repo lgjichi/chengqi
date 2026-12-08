@@ -86,3 +86,46 @@ test "builtin sample pairs still evaluate" {
   }
   @test.assert_eq(evaluate_source(base_source(), Scenario::identity()).ledger is Some(_), true)
 }
+
+fn replaced(source : String, before : String, after : String) -> String {
+  match source.find(before) {
+    None => source
+    Some(index) =>
+      source[:index].to_owned() + after + source[index + before.length():].to_owned()
+  }
+}
+
+test "numeric tokens only accept nonempty ascii decimals" {
+  let illegal = [
+    ("单价 6000", "单价 0x10", "PRICE_INVALID"),
+    ("单价 6000", "单价 6000.+5", "PRICE_INVALID"),
+    ("单价 6000", "单价 6_000", "PRICE_INVALID"),
+    ("税率 0%", "税率 +6%", "TAX_INVALID"),
+    ("税率 0%", "税率 6.+5%", "TAX_INVALID"),
+    ("工期 1天", "工期 +3天", "DURATION_INVALID"),
+    ("第 0天", "第 -0天", "PAYMENT_INVALID"),
+    ("第 0天", "第 +0天", "PAYMENT_INVALID"),
+  ]
+  for item in illegal {
+    let (before, after, code) = item
+    let result = evaluate_source(replaced(base_source(), before, after), Scenario::identity())
+    @test.assert_eq(result.ledger is None, true)
+    @test.assert_eq(has_code_only(result.diagnostics, code), true)
+  }
+  let legal = [("单价 6000", "单价 0"), ("单价 6000", "单价 6000.5"), ("单价 6000", "单价 6000.05"), ("税率 0%", "税率 6%"), ("税率 0%", "税率 6.5%"), ("税率 0%", "税率 0.05%"), ("工期 1天", "工期 3天")]
+  for item in legal {
+    let (before, after) = item
+    let result = evaluate_source(replaced(base_source(), before, after), Scenario::identity())
+    @test.assert_eq(result.ledger is Some(_), true)
+  }
+}
+
+fn has_code_only(diagnostics : Array[Diagnostic], code : String) -> Bool {
+  let mut found = false
+  for item in diagnostics {
+    if item.code == code {
+      found = true
+    }
+  }
+  found
+}

@@ -145,6 +145,20 @@ fn checked_bps(whole : Int32, fraction : Int32) -> Int32? {
   }
 }
 
+fn is_ascii_digits(text : String) -> Bool {
+  if text.length() == 0 {
+    false
+  } else {
+    let mut ok = true
+    for ch in text {
+      if ch < '0' || ch > '9' {
+        ok = false
+      }
+    }
+    ok
+  }
+}
+
 fn parse_percent_token(token : String) -> Int32? {
   if !token.has_suffix("%") {
     None
@@ -152,14 +166,18 @@ fn parse_percent_token(token : String) -> Int32? {
     let body = token[:token.length() - 1].to_owned()
     match body.split_once(".") {
       None =>
-        try {
-          let whole = @string.parse_int(body)
-          checked_bps(whole, 0)
-        } catch {
-          _ => None
+        if !is_ascii_digits(body) {
+          None
+        } else {
+          try {
+            let whole = @string.parse_int(body)
+            checked_bps(whole, 0)
+          } catch {
+            _ => None
+          }
         }
       Some((whole_text, fraction_text)) =>
-        if fraction_text.length() == 0 || fraction_text.length() > 2 {
+        if !is_ascii_digits(whole_text.to_owned()) || !is_ascii_digits(fraction_text.to_owned()) || fraction_text.length() > 2 {
           None
         } else {
           try {
@@ -181,11 +199,16 @@ fn parse_positive_days(token : String) -> Int32? {
   if !token.has_suffix("天") {
     None
   } else {
-    try {
-      let value = @string.parse_int(token[:token.length() - 1].to_owned())
-      if value > 0 && value <= MAX_DAY { Some(value) } else { None }
-    } catch {
-      _ => None
+    let body = token[:token.length() - 1].to_owned()
+    if !is_ascii_digits(body) {
+      None
+    } else {
+      try {
+        let value = @string.parse_int(body)
+        if value > 0 && value <= MAX_DAY { Some(value) } else { None }
+      } catch {
+        _ => None
+      }
     }
   }
 }
@@ -195,11 +218,15 @@ fn parse_day_index(token : String) -> Int32? {
     None
   } else {
     let body = token[:token.length() - 1].to_owned()
-    try {
-      let value = @string.parse_int(body)
-      if value >= 0 && value <= MAX_DAY { Some(value) } else { None }
-    } catch {
-      _ => None
+    if !is_ascii_digits(body) {
+      None
+    } else {
+      try {
+        let value = @string.parse_int(body)
+        if value >= 0 && value <= MAX_DAY { Some(value) } else { None }
+      } catch {
+        _ => None
+      }
     }
   }
 }
@@ -230,14 +257,18 @@ fn parse_money_yuan(token : String) -> Int64? {
   } else {
     match token.split_once(".") {
       None =>
-        try {
-          let yuan = @string.parse_int64(token)
-          if yuan > MAX_FEN / 100L { None } else { Some(yuan * 100L) }
-        } catch {
-          _ => None
+        if !is_ascii_digits(token) {
+          None
+        } else {
+          try {
+            let yuan = @string.parse_int64(token)
+            if yuan > MAX_FEN / 100L { None } else { Some(yuan * 100L) }
+          } catch {
+            _ => None
+          }
         }
       Some((yuan_text, fraction_text)) =>
-        if fraction_text.length() == 0 || fraction_text.length() > 2 {
+        if !is_ascii_digits(yuan_text.to_owned()) || !is_ascii_digits(fraction_text.to_owned()) || fraction_text.length() > 2 {
           None
         } else {
           try {
