@@ -1,0 +1,7 @@
+import {
+  "chengqi/chengqi/src/core" @core,
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")
+supported_targets = "js"

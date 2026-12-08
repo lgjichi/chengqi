@@ -1,0 +1,93 @@
+# 澄契（ChengQi）
+
+澄契是一个本地报价条款核验工具。它读取中文 `.deal` 文稿，检查付款比例、外包支出和金额边界，再算出含税报价、未税收入、税费、自有人工、外包成本、预计净利润、毛利率和外部现金流。首版是确定性规则与精确账目引擎，不调用大模型，也不需要 API 密钥。
+
+核心业务全部写在 MoonBit 里。命令行和浏览器只负责读文件、展示和调用同一个内核。
+
+## 代码怎么分工
+
+- `src/core/parse.mbt` 把 `.deal` 文本解析成项目、交付物、付款和支出。诊断带有错误码、级别、行号、列号和修改建议。
+- `src/core/money.mbt` 用整数「分」做四舍五入和比例分配。单笔、合计及中间结果的上限是 1 亿元。比例分配使用向下取整加最大余数法，每一份都不会变成负数。
+- `src/core/engine.mbt` 负责损益和现金流。外包成本只取各交付物的外包金额，`支出` 只决定这些外包在哪一天支付。自有人工只进入损益，不进入外部现金流出。含税到账当天按同一比例预提税费，最后一期吸收分位尾差。
+- `src/core/diff.mbt` 按交付物、付款节点和支出名称做语义比对，并给出报价、利润、毛利率和垫资缺口的差额。
+- `src/core/export.mbt` 生成客户报价单。导出内容只保留项目、客户、交付物、工期、报价、付款节点、税费和总价。
+- `src/core/dispatch.mbt` 提供浏览器使用的 JSON 接口。`src/cli/main.mbt` 提供 `check`、`diff`、`export` 和 `samples`。
+- `examples/` 是三套内置样例的 V1、V2 文本。浏览器直接从编译后的 MoonBit 产物读取，不需要联网。
+
+## 账目口径
+
+设折扣或固定减免后的基准交易额为 `S`，税率为 `r`：
+
+- 含税模式：客户含税总价是 `S`，未税收入是 `S / (1 + r)` 的四舍五入值，税费是两者差额。
+- 未税模式：未税收入是 `S`，税费是 `S × r` 的四舍五入值，含税总价是两者之和。
+- 预计净利润 = 未税收入 - 自有人工 - 外包成本。未税收入为 0 时，毛利率记为 0。
+- 有支出行时，支出合计必须等于交付物外包合计，否则返回 `OUTSOURCE_PAYOUT_MISMATCH`，不生成账本。
+- 有外包但没有支出行时，返回警告 `OUTSOURCE_SCHEDULE_MISSING`，并按第 0 天一次性垫付全部外包。
+- 结项后，期末净现金流 = 未税收入 - 外包成本 = 预计净利润 + 自有人工。
+
+## 准备 MoonBit
+
+本机使用 MoonBit `0.1.20261207`。如果 `moon version` 找不到命令，先把官方工具链装到用户目录：
+
+```powershell
+$env:MOON_HOME = Join-Path $env:LOCALAPPDATA "Programs\moonbit"
+New-Item -ItemType Directory -Force -Path $env:MOON_HOME | Out-Null
+curl.exe -L --fail -o $env:TEMP\moonbit.zip https://cli.moonbitlang.com/binaries/latest/moonbit-windows-x86_64.zip
+curl.exe -L --fail -o $env:TEMP\moonbit-core.zip https://cli.moonbitlang.com/cores/core-latest.zip
+Expand-Archive $env:TEMP\moonbit.zip $env:MOON_HOME -Force
+Expand-Archive $env:TEMP\moonbit-core.zip (Join-Path $env:MOON_HOME "lib") -Force
+$env:PATH = (Join-Path $env:MOON_HOME "bin") + ";" + $env:PATH
+moon version
+```
+
+命令行和浏览器产物都使用 JavaScript 后端，因此还需要本机 Node.js。当前验证使用 Node.js `v24.22.3`。
+
+## 检查、测试和运行
+
+在仓库根目录执行：
+
+```powershell
+moon check --target js
+moon test --target js
+moon build --target js
+```
+
+三条命令也可以一次执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1
+```
+
+`scripts/build.ps1` 会把 MoonBit 的 JavaScript 产物复制到 `web/vendor/chengqi.js`。浏览器只导入这一个模块，并调用 `chengqi_dispatch`。
+
+核验一份文稿：
+
+```powershell
+moon run src/cli --target js -- check examples/studio-v1.deal
+```
+
+比较两个版本：
+
+```powershell
+moon run src/cli --target js -- diff examples/studio-v1.deal examples/studio-v2.deal
+```
+
+生成客户报价单：
+
+```powershell
+moon run src/cli --target js -- export examples/studio-v1.deal
+```
+
+内置样例有三对：`examples/studio-v1.deal` 与 `studio-v2.deal` 演示压价和删减交付物，`tool-v1.deal` 与 `tool-v2.deal` 演示工期压缩和外包上升，`advisory-v1.deal` 与 `advisory-v2.deal` 演示健康收款和九五折让利。
+
+## 浏览器接口
+
+`chengqi_dispatch` 接收 JSON 字符串，也返回 JSON 字符串。`evaluate`、`apply`、`diff`、`export`、`samples` 五个操作的金额字段都使用整数分。语法或业务错误返回 `ok: false`，并且不附带可展示账本。
+
+## 当前限制
+
+- 首版只接受 `币种 CNY`。
+- 单笔和合计金额不超过 1 亿元，单项和合计工期不超过 36500 天。
+- 推演折扣限定在 80% 到 105%，首付款调整限定在 10% 到 60%。
+- 还没有账号、数据库、云同步、电子签章、发票识别或支付功能。
+- 当前构建只验证 JavaScript 后端。`moon.mod` 也声明了 `wasm-gc`，但浏览器交付使用 JavaScript 产物。

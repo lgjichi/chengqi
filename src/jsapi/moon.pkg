@@ -1,0 +1,6 @@
+import {
+  "chengqi/chengqi/src/core" @core,
+}
+
+pkgtype(kind: "foreign_library")
+supported_targets = "js"

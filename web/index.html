@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>澄契 · 报价核验</title>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="seal" aria-hidden="true">澄</span>
+      <div class="brand-text">
+        <h1>澄契</h1>
+        <p>MoonBit 报价核验引擎</p>
+      </div>
+    </div>
+
+    <div class="top-source">
+      <span class="pill" id="source-kind">未载入</span>
+      <select id="sample-select" disabled>
+        <option value="">等待核心样例</option>
+      </select>
+      <button type="button" class="btn ghost" id="import-btn" disabled>导入 .deal</button>
+      <input id="import-file" type="file" accept=".deal,.txt,text/plain" hidden>
+    </div>
+
+    <div class="segment" role="tablist" aria-label="主视图">
+      <button type="button" class="segment-btn is-active" id="tab-ledger" role="tab" aria-selected="true">核验与推演</button>
+      <button type="button" class="segment-btn" id="tab-diff" role="tab" aria-selected="false">版本比对</button>
+    </div>
+
+    <div class="top-actions">
+      <button type="button" class="btn ghost" id="export-deal" disabled>导出 .deal</button>
+      <button type="button" class="btn solid" id="open-quote" disabled>生成客户报价单</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-ledger" class="view is-active" aria-label="核验与推演">
+      <section class="editor-pane" aria-label="条款编辑器">
+        <div class="pane-toolbar">
+          <div class="toolbar-meta">
+            <strong id="version-label">—</strong>
+            <span class="pill" id="origin-pill">未载入</span>
+          </div>
+          <span class="status-badge" id="parse-badge">核心未就绪</span>
+          <button type="button" class="btn tiny" id="reset-sample" disabled>重置样例</button>
+        </div>
+        <div class="editor-shell" id="editor-shell">
+          <ol class="gutter" id="gutter" aria-hidden="true"></ol>
+          <textarea id="source" class="source" spellcheck="false" wrap="off" placeholder="在此编辑 .deal 条款" disabled></textarea>
+        </div>
+        <section class="diagnostics" aria-label="语法与字段诊断">
+          <button type="button" class="diag-toggle" id="diag-toggle" aria-expanded="true">
+            <span>语法与字段诊断</span>
+            <span id="diag-count">0</span>
+          </button>
+          <div class="diag-body" id="diag-body">
+            <p class="quiet" id="diag-empty">尚无诊断。核心接入后，错误与警告会按行号列出。</p>
+            <ul class="diag-list" id="diag-list" hidden></ul>
+          </div>
+        </section>
+      </section>
+
+      <section class="ledger-pane" aria-label="财务账本与风控">
+        <div class="engine-banner" id="engine-banner" role="status">核心未就绪。账目只在 MoonBit 核心返回有效结果后显示，此处不会填入示例数字。
+        </div>
+
+        <div class="summary" id="summary">
+          <article class="metric">
+            <span>客户总报价</span>
+            <strong id="m-quote">—</strong>
+            <small id="m-quote-sub">含税实收</small>
+          </article>
+          <article class="metric">
+            <span>预计净利润</span>
+            <strong id="m-profit">—</strong>
+            <small id="m-profit-sub">未税收入减成本</small>
+          </article>
+          <article class="metric">
+            <span>真实毛利率</span>
+            <strong id="m-margin">—</strong>
+            <small id="m-margin-sub">相对目标</small>
+          </article>
+          <article class="metric">
+            <span>最大垫资缺口</span>
+            <strong id="m-gap">—</strong>
+            <small id="m-gap-sub">外部现金净流出峰值</small>
+          </article>
+        </div>
+
+        <section class="block" aria-label="风控预警">
+          <h2>风控</h2>
+          <div id="risk-list">
+            <p class="quiet">风险规则由 MoonBit 返回后显示。</p>
+          </div>
+        </section>
+
+        <section class="block" aria-label="压力推演">
+          <div class="block-head">
+            <h2>What-If 推演</h2>
+            <p id="scenario-delta" class="delta-readout">相对当前条款 —</p>
+          </div>
+          <div class="scenario-grid">
+            <label>整单折扣
+              <span class="control-line">
+                <input id="sc-discount" type="range" min="80" max="105" value="100" step="1" disabled>
+                <output id="sc-discount-out">100%</output>
+              </span>
+            </label>
+            <label>计税方式
+              <select id="sc-tax" disabled>
+                <option value="keep">保持条款</option>
+                <option value="inclusive">含税</option>
+                <option value="exclusive">未税</option>
+              </select>
+            </label>
+            <label>
+              <span class="label-row">预付款比例<span class="checkline"><input id="sc-upfront-on" type="checkbox" disabled>调整首期比例</span></span>
+              <span class="control-line">
+                <input id="sc-upfront" type="range" min="10" max="60" value="40" step="1" disabled>
+                <output id="sc-upfront-out">保持</output>
+              </span>
+            </label>
+            <label>自有日成本
+              <span class="control-line">
+                <input id="sc-daily" type="number" min="0" step="1" disabled>
+                <span class="unit">元 / 天</span>
+              </span>
+            </label>
+          </div>
+          <div class="card-foot">
+            <p class="footnote">推演只改变临时账本，不会改动左侧条款，直到你主动写回。写回文本由核心生成。</p>
+            <div class="scenario-actions">
+              <button type="button" class="btn tiny" id="reset-scenario" disabled>重置推演</button>
+              <button type="button" class="btn tiny" id="apply-scenario" disabled>将推演写回条款</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="block" aria-label="明细">
+          <div class="subtabs" role="tablist">
+            <button type="button" class="subtab is-active" id="sub-cash" aria-selected="true">现金流节点</button>
+            <button type="button" class="subtab" id="sub-items" aria-selected="false">交付物成本拆解</button>
+          </div>
+          <div id="panel-cash">
+            <div class="bars" id="cash-bars" aria-hidden="true"></div>
+            <div class="table-wrap">
+              <table class="sheet">
+                <thead>
+                  <tr>
+                    <th>天数</th>
+                    <th>事项</th>
+                    <th>类型</th>
+                    <th class="num">金额</th>
+                    <th class="num">累计净现金流</th>
+                  </tr>
+                </thead>
+                <tbody id="cash-body">
+                  <tr><td colspan="5" class="empty-cell">尚无有效账目</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="footnote">现金流仅含外部收付：客户含税收款、外包支出与税费预提。自有人工只计入损益，不算现金垫资流出。</p>
+          </div>
+          <div id="panel-items" hidden>
+            <div class="table-wrap">
+              <table class="sheet">
+                <thead>
+                  <tr>
+                    <th>交付物</th>
+                    <th class="num">工期</th>
+                    <th class="num">报价</th>
+                    <th class="num">内部人工</th>
+                    <th class="num">外包</th>
+                    <th class="num">单项毛利</th>
+                    <th class="num">占比</th>
+                  </tr>
+                </thead>
+                <tbody id="item-body">
+                  <tr><td colspan="7" class="empty-cell">尚无有效账目</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </section>
+    </section>
+
+    <section id="view-diff" class="view" aria-label="版本比对" hidden>
+      <div class="diff-controls">
+        <label>基线
+          <select id="diff-base" disabled></select>
+        </label>
+        <label>对比
+          <select id="diff-head" disabled></select>
+        </label>
+        <button type="button" class="btn tiny" id="diff-current" disabled>以当前编辑稿对比基线</button>
+      </div>
+      <div class="impact" id="impact">
+        <article>
+          <span>总报价变化</span>
+          <strong id="d-quote">—</strong>
+        </article>
+        <article>
+          <span>净利润变化</span>
+          <strong id="d-profit">—</strong>
+        </article>
+        <article>
+          <span>毛利率变化</span>
+          <strong id="d-margin">—</strong>
+        </article>
+        <article>
+          <span>最大垫资变化</span>
+          <strong id="d-gap">—</strong>
+        </article>
+      </div>
+      <div id="diff-cards" class="diff-cards">
+        <p class="quiet">语义差异由 MoonBit 返回后按基础条款、交付物、付款节奏与外部支出分组展示。</p>
+      </div>
+      <details class="raw-diff">
+        <summary>展开原文对照</summary>
+        <div class="raw-grid">
+          <pre id="raw-base"></pre>
+          <pre id="raw-head"></pre>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="foot">澄契 · 确定性规则与精确账目引擎，非大模型 · 纯本地运行 · 无需 API 密钥 · 不上传任何业务文稿</footer>
+
+  <aside class="drawer" id="drawer" hidden aria-label="客户脱敏报价单">
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="quote-title">
+      <header class="drawer-bar">
+        <h2 id="quote-title">客户报价单</h2>
+        <button type="button" class="btn tiny" id="close-drawer">关闭</button>
+      </header>
+      <p class="safe-banner">已自动脱敏：本预览与导出内容已剥离内部日成本、外包底价、净利润、毛利率与风控预警，可安全发送给客户。</p>
+      <article class="paper" id="client-paper"></article>
+      <footer class="drawer-actions">
+        <button type="button" class="btn ghost" id="copy-md" disabled>复制 Markdown</button>
+        <button type="button" class="btn ghost" id="download-md" disabled>下载 .md 文件</button>
+        <button type="button" class="btn solid" id="print-quote" disabled>打印 / 存为 PDF</button>
+      </footer>
+    </div>
+  </aside>
+
+  <div id="print-root" aria-hidden="true"></div>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

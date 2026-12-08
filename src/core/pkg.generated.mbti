@@ -1,0 +1,261 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "chengqi/chengqi/src/core"
+
+// Values
+pub const BPS_TOTAL : Int32 = 10000
+
+pub const MAX_DAY : Int32 = 36500
+
+pub const MAX_FEN : Int64 = 10000000000
+
+pub const MAX_LINE_COUNT : Int32 = 1000
+
+pub fn abs64(Int64) -> Int64
+
+pub fn advisory_v1() -> String
+
+pub fn advisory_v2() -> String
+
+pub fn apply_scenario_source(String, Scenario) -> (String?, Array[Diagnostic])
+
+pub fn builtin_samples() -> Array[SamplePair]
+
+pub fn chinese_amount(Int64) -> String
+
+pub fn client_markdown(Deal, Ledger) -> String
+
+pub fn diff_sources(String, String) -> DiffOutcome
+
+pub fn dispatch_json(String) -> String
+
+pub fn div_round(Int64, Int64) -> Int64
+
+pub fn evaluate(String, Scenario) -> EngineResult
+
+pub fn evaluate_source(String, Scenario) -> Evaluation
+
+pub fn export_markdown(String, Scenario) -> (String?, Array[Diagnostic])
+
+pub fn format_bps(Int32) -> String
+
+pub fn format_fen(Int64) -> String
+
+pub fn format_signed_bps(Int32) -> String
+
+pub fn format_signed_fen(Int64) -> String
+
+pub fn format_yuan(Int64) -> String
+
+pub fn mul_div_round(Int64, Int64, Int64) -> Int64
+
+pub fn parse_deal(String) -> (Deal?, Array[Diagnostic])
+
+pub fn render_deal(Deal) -> String
+
+pub fn split_by_bps(Int64, Array[Int32]) -> Array[Int64]
+
+pub fn studio_v1() -> String
+
+pub fn studio_v2() -> String
+
+pub fn sum_outsources(Array[CashEvent]) -> Int64
+
+pub fn sum_receipts(Array[CashEvent]) -> Int64
+
+pub fn sum_taxes(Array[CashEvent]) -> Int64
+
+pub fn tool_v1() -> String
+
+pub fn tool_v2() -> String
+
+// Errors
+
+// Types and methods
+pub enum Adjustment {
+  None
+  Percent(Int32)
+  FixedFen(Int64)
+}
+
+pub struct CashEvent {
+  day : Int32
+  label : String
+  kind : CashKind
+  amount_fen : Int64
+  balance_fen : Int64
+}
+
+pub enum CashKind {
+  Receipt
+  Outsource
+  Tax
+}
+
+pub struct Change {
+  group : String
+  kind : ChangeKind
+  label : String
+  before : String
+  after : String
+}
+
+pub enum ChangeKind {
+  Added
+  Removed
+  Changed
+}
+
+pub struct Deal {
+  header : Header
+  deliverables : Array[Deliverable]
+  payments : Array[Payment]
+  payouts : Array[Payout]
+}
+
+pub struct Deliverable {
+  name : String
+  days : Int32
+  price_fen : Int64
+  outsource_fen : Int64
+  line : Int32
+}
+
+pub struct Diagnostic {
+  code : String
+  severity : Severity
+  line : Int32
+  column : Int32
+  message : String
+  suggestion : String
+}
+
+pub struct DiffOutcome {
+  left_ok : Bool
+  right_ok : Bool
+  left_diagnostics : Array[Diagnostic]
+  right_diagnostics : Array[Diagnostic]
+  changes : Array[Change]
+  quote_delta_fen : Int64?
+  profit_delta_fen : Int64?
+  margin_delta_bps : Int32?
+  gap_delta_fen : Int64?
+}
+
+pub struct DiffReport {
+  changes : Array[Change]
+  quote_delta_fen : Int64
+  profit_delta_fen : Int64
+  margin_delta_bps : Int32
+  gap_delta_fen : Int64
+}
+
+type Draft
+
+pub struct EngineResult {
+  diagnostics : Array[Diagnostic]
+  deal : Deal?
+  ledger : Ledger?
+}
+
+pub struct Evaluation {
+  diagnostics : Array[Diagnostic]
+  deal : Deal?
+  ledger : Ledger?
+  lines : Array[LineView]
+}
+
+pub struct Header {
+  project : String
+  client : String
+  version : String
+  currency : String
+  tax_bps : Int32
+  tax_mode : TaxMode
+  target_margin_bps : Int32
+  daily_cost_fen : Int64
+  adjustment : Adjustment
+}
+
+pub struct Ledger {
+  quote_fen : Int64
+  untaxed_fen : Int64
+  tax_fen : Int64
+  labor_fen : Int64
+  outsource_fen : Int64
+  total_cost_fen : Int64
+  profit_fen : Int64
+  margin_bps : Int32
+  target_margin_bps : Int32
+  total_days : Int32
+  effective_daily_fen : Int64
+  max_gap_fen : Int64
+  terminal_cash_fen : Int64
+  events : Array[CashEvent]
+  risks : Array[Risk]
+}
+
+pub struct LineView {
+  name : String
+  days : Int32
+  price_fen : Int64
+  labor_fen : Int64
+  outsource_fen : Int64
+  profit_fen : Int64
+  share_bps : Int32
+}
+
+pub struct Payment {
+  name : String
+  ratio_bps : Int32
+  day : Int32
+  line : Int32
+}
+
+pub struct Payout {
+  name : String
+  amount_fen : Int64
+  day : Int32
+  line : Int32
+}
+
+pub struct Risk {
+  code : String
+  severity : Severity
+  message : String
+}
+
+pub struct SamplePair {
+  id : String
+  title : String
+  v1 : String
+  v2 : String
+}
+
+pub struct Scenario {
+  discount_bps : Int32
+  tax_mode : TaxMode?
+  upfront_bps : Int32?
+  daily_cost_fen : Int64?
+}
+pub fn Scenario::identity() -> Self
+pub fn Scenario::trial(Int32, Int32?, Int64?) -> Self
+
+pub enum Severity {
+  Error
+  Warning
+}
+
+pub struct Span {
+  line : Int32
+  column : Int32
+}
+pub fn Span::new(Int32, Int32) -> Self
+
+pub enum TaxMode {
+  Inclusive
+  Exclusive
+}
+
+// Type aliases
+
+// Traits

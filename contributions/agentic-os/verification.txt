@@ -1,0 +1,33 @@
+Date: 2026-12-08 Asia/Shanghai
+Host: Windows
+Python: uv cpython-3.11.15
+Upstream: 441af01c6d3691fb8fc2a18998e2498b76bafbd1
+Docs: https://docs.python.org/3/library/os.path.html#os.path.expanduser
+Windows since Python 3.8 does not consult HOME. Order is USERPROFILE, then HOMEDRIVE+HOMEPATH.
+
+Before the fix, Python 3.12:
+
+  uv run --python 3.12 python -m unittest tests.test_install_openclaw_config_env.ConfigEnvTestCase.test_env_expands_a_home_relative_config_path -v
+
+FAIL. Expanded path was C:\Users\jichilin\.openclaw\openclaw.json.
+Expected path was the temporary HOME\.openclaw\openclaw.json.
+
+After the fallback correction, from src/os-skills, Python 3.11.15. The full os-skills suite was not rerun.
+
+  uv run --python 3.11 python -m unittest tests.test_install_openclaw_config_env.ConfigEnvTestCase.test_env_expands_a_home_relative_config_path tests.test_install_openclaw_config_env.ConfigEnvTestCase.test_tilde_prefers_absolute_home_over_userprofile tests.test_install_openclaw_config_env.ConfigEnvTestCase.test_missing_or_relative_home_keeps_platform_expansion tests.test_install_openclaw_config_env.ConfigEnvTestCase.test_other_user_tilde_is_not_rewritten_to_home tests.test_install_openclaw_config_env.ConfigEnvTestCase.test_env_keeps_the_symlink_spelling_of_the_config_path tests.test_install_openclaw_config_env.ConfigEnvTestCase.test_state_paths_follow_the_selected_config -v
+
+Ran 6 tests. OK.
+Covers absolute HOME over USERPROFILE for the selected config, the default config, the gateway log, and the tokenless adapter path (including find_tokenless_adapter_dir).
+Covers missing HOME, relative HOME, and HOMEDRIVE+HOMEPATH with USERPROFILE unset. Those results match os.path.expanduser.
+Covers ~bob and ~otheruser: they match os.path.expanduser and are not placed under the absolute HOME.
+
+  uv run --python 3.11 python -m unittest tests.test_install_openclaw_config_env -v
+
+Ran 17 tests. 16 passed. 1 error.
+ERROR test_children_really_read_the_selected_config_not_the_default_fixture:
+OSError [WinError 193] while spawning the POSIX shebang stub bin/openclaw.
+Pre-existing on Windows; the stub is not a Win32 application.
+
+git diff --check: no whitespace errors.
+
+Not run: Linux. Not rerun: unittest discover -s src/os-skills/tests. That earlier Windows run was not all green.
