@@ -2,7 +2,7 @@
 
 ## Status
 
-The blank CSV template is at `.private/报名敏感资料.csv`. The user will enter identity and personal data on 2026-12-10. This project record contains no personal values. The local `scripts/private-form.ps1` helper has passed synthetic tests and the main-agent review. The independent main-agent run of `private-form-tests` passed. `Status` returned only the 8 fixed field keys, all with `present=false`; no private values were read.
+The blank CSV template is at `.private/报名敏感资料.csv`. The user will enter identity and personal data on 2026-12-10. This project record contains no personal values. The local `scripts/private-form.ps1` helper has passed synthetic tests and the main-agent review. The independent main-agent run of `private-form-tests` passed. The local tool parsed status for 8 fixed field keys and returned only `present=false`; it returned no personal values to the model.
 
 ## Fields
 
@@ -16,6 +16,7 @@ The template has one field per row and columns `field`, `label`, `value`, `used_
 - Accessibility inspection must use `emit:false` to discard the raw accessibility tree and return only booleans for whether target fields were filled. No screenshots.
 - If the helper cannot ensure values do not enter output, logs, or model context, do not use it. The user fills the official form manually.
 - Use conservative judgment. Stop for ambiguity or material risk and do not submit or attest without clear user authorization.
+- Never rebind an already-filled registration page through a handle-returning operation such as `cua.getTab` if it exposes the full accessibility tree, and never use screenshots to identify fields or values. Prefer selecting a browser through a content-free handle, then use a silent `tabs.get` operation if the API supports it, followed by `getAXState({emit:false})`; discard the raw tree and emit only fixed field-level `filled` booleans. If the API cannot guarantee both safe binding and value-free inspection, stop automation and have the user fill the page manually. This protects pre-existing identity and bank data as well as newly entered data.
 
 ## CSV entry note
 
@@ -23,7 +24,7 @@ Use a plain text editor where practical. If using Excel, import or set the accou
 
 ## Project record
 
-Recorded: 2026-12-09. Data location: `.private/报名敏感资料.csv`. Recorded field names: `full_name`, `email`, `phone`, `national_id`, `bank_account`, `bank_branch`, `moonbit_participation`, and `province_city_address`. Current status: `Status` reported all 8 fixed field keys as `present=false`; no private values are recorded here. Unknown finals arrangements are out of scope for this round and are not a materials blocker.
+Recorded: 2026-12-09. Data location: `.private/报名敏感资料.csv`. Recorded field names: `full_name`, `email`, `phone`, `national_id`, `bank_account`, `bank_branch`, `moonbit_participation`, and `province_city_address`. Current status: local `Status` parsed all 8 fixed field keys and returned `present=false` for each; it returned no personal values to the model. No personal values are recorded here. Unknown finals arrangements are out of scope for this round and are not a materials blocker.
 
 ## Accepted private helper interface
 
@@ -40,5 +41,6 @@ Status returns only fixed field keys and presence booleans. Copy requires `-Fiel
 The current Highyou form entry uses HTTP, so automatic Copy to that form is rejected. The user may enter the value manually or use a verified official secure entry URL if one is later confirmed and added through review. Do not relax the HTTPS allowlist for this form.
 
 If browser accessibility is used for post-fill checks, retrieve the accessibility tree with `emit:false` so the raw tree is discarded. Return only booleans indicating whether intended fields were filled. Never capture screenshots.
+
 
 

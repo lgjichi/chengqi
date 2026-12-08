@@ -110,9 +110,35 @@ moon run src/cli --target js -- export examples/studio-v1.deal
 
 默认端点是 `http://127.0.0.1:18181/v1`。测试连接会真实请求 `/v1/models`，并使用返回的模型编号。API Key 只留在页面内存里，不写入 `localStorage`、日志或仓库。明文 HTTP 只接受本机回环地址。
 
+#### 本机真实模型演示
+
+在源仓库根目录先生成浏览器核心 bundle：
+
+```powershell
+node scripts/build.mjs
+```
+
+启动本地 llama.cpp 服务（首次启动会下载并校验公开运行时和 Qwen 模型，不需要管理员权限）：
+
+```powershell
+./scripts/local-ai.ps1 start
+```
+
+在另一个终端、仍位于仓库根目录用已有 Node 启动静态页面。无需 Python。CORS 只允许 `58181` 页面来源，不要换成 8000 或 8080：
+
+```sh
+node scripts/serve.mjs
+```
+
+打开 `http://127.0.0.1:58181`，展开「AI 草案副驾」，点击「测试连接」，再分别选择「从客户需求起草 .deal」和「按客户意见修订当前条款」进行演示。生成草案不会自动覆盖编辑器；核验通过且草案仍有效时，需由用户手动采用。结束后可在 PowerShell 执行 `./scripts/local-ai.ps1 stop`。
+
+随附的本地 demo ZIP 已包含生成后的 `web/vendor/chengqi.js`，可跳过 `node scripts/build.mjs`；源仓库 checkout 则须先构建。
+
 模型文本只会经围栏剥离后交给 `chengqi_dispatch` 做 `evaluate`；修订模式再做 `diff`。页面展示的金额和差额都来自这次真实核验。MoonBit 报错时最多可以按诊断再请求一轮，并且会把上一稿原文一并送回。草案不会自动覆盖编辑器，也不会自动导出。采用后的金额仍只是核验后的草案，不是成交事实。
 
 `node --test web/ai-copilot.test.mjs` 使用带 `STUB_HTTP_NOT_A_REAL_MODEL` 标记的临时 HTTP 服务检查协议，再调用当前 `web/vendor/chengqi.js` 做真实核验。它不能当作真实模型已经生成条款的证据。
+
+主代理已完成真实本地 Qwen 模型起草、修订、人工采用、diff、过期拦截、脱敏导出及离线退化浏览器验收；具体输入和观察结果见[AI 真实演示验收记录](docs/submissions/final/AI真实演示验收.md)。该记录是两条虚构演示证据，不是客户效果或模型普遍准确性证明。
 
 ## 当前限制
 
