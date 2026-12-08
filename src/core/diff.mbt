@@ -130,8 +130,12 @@ fn compare_deals(left : Deal, right : Deal) -> Array[Change] {
 pub fn diff_sources(left : String, right : String) -> DiffOutcome {
   let left_result = evaluate_source(left, Scenario::identity())
   let right_result = evaluate_source(right, Scenario::identity())
+  let (left_parsed, _) = parse_deal(left)
+  let (right_parsed, _) = parse_deal(right)
   match (left_result.deal, left_result.ledger, right_result.deal, right_result.ledger) {
-    (Some(left_deal), Some(left_ledger), Some(right_deal), Some(right_ledger)) => {
+    (Some(_), Some(left_ledger), Some(_), Some(right_ledger)) =>
+      match (left_parsed, right_parsed) {
+        (Some(left_deal), Some(right_deal)) => {
       left_ok: true,
       right_ok: true,
       left_diagnostics: left_result.diagnostics,
@@ -141,7 +145,19 @@ pub fn diff_sources(left : String, right : String) -> DiffOutcome {
       profit_delta_fen: Some(right_ledger.profit_fen - left_ledger.profit_fen),
       margin_delta_bps: Some(right_ledger.margin_bps - left_ledger.margin_bps),
       gap_delta_fen: Some(right_ledger.max_gap_fen - left_ledger.max_gap_fen),
-    }
+        }
+        _ => {
+          left_ok: false,
+          right_ok: false,
+          left_diagnostics: left_result.diagnostics,
+          right_diagnostics: right_result.diagnostics,
+          changes: [],
+          quote_delta_fen: None,
+          profit_delta_fen: None,
+          margin_delta_bps: None,
+          gap_delta_fen: None,
+        }
+      }
     _ => {
       left_ok: left_result.ledger is Some(_),
       right_ok: right_result.ledger is Some(_),
