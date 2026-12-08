@@ -1,0 +1,13 @@
+---
+description: Protect personal application data and constrain local form assistance
+alwaysApply: true
+---
+
+# Sensitive application data
+
+- Treat `.private/报名敏感资料.csv` and all `.private` contents as secret. Never read, print, preview, search, screenshot, summarize, or send values into model context, logs, Git, PRs, or external AI endpoints. Do not use `cat`, `Get-Content`, `rg`, spreadsheet previews, or any direct reader on private files.
+- A local helper may return field status without values. Copy only the user-requested field directly to the clipboard for immediate paste into the official form; never echo the value and clear the clipboard after entry.
+- Accessibility inspection must discard the raw tree (`emit:false`) and return only filled/not-filled booleans. Never use screenshots to inspect private form data.
+- If the helper cannot guarantee these constraints, stop and have the user fill the form manually. Do not claim strong security isolation.
+- Never store passwords, verification codes, API keys, or authentication secrets in the CSV.
+- On uncertainty, choose the lower-risk reversible action. Pause before submitting, attesting, or making an irreversible choice without clear user authorization.
