@@ -1,4 +1,10 @@
-441af01c6d3691fb8fc2a18998e2498b76bafbd1
-2026-12-08T17:26:14+08:00
-fix(sec-core): deliver large sources past argv
-https://github.com/agentic-os-org/ANOLISA/commit/441af01c6d3691fb8fc2a18998e2498b76bafbd1
+base da777898ae157e3d390bf7524572babee1d649a6
+2026-12-08T20:16:49+08:00
+fix(sec-core): reject uppercase backup names
+https://github.com/agentic-os-org/ANOLISA/commit/da777898ae157e3d390bf7524572babee1d649a6
+
+submitted 38a8388a7190646f757edbf066e03279d86d7e2f
+fix(skill): honor absolute HOME on Windows
+fork https://github.com/lgjichi/ANOLISA
+branch codex/skill/windows-absolute-home
+draft https://github.com/agentic-os-org/ANOLISA/pull/11988

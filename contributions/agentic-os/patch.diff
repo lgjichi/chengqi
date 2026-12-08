@@ -1,8 +1,8 @@
 diff --git a/src/os-skills/ai/install-openclaw/scripts/install_openclaw.py b/src/os-skills/ai/install-openclaw/scripts/install_openclaw.py
-index 0b85c42..7a31f7b 100644
+index e336984..9b7016a 100644
 --- a/src/os-skills/ai/install-openclaw/scripts/install_openclaw.py
 +++ b/src/os-skills/ai/install-openclaw/scripts/install_openclaw.py
-@@ -19,7 +19,7 @@ import urllib.request
+@@ -20,7 +20,7 @@ import urllib.request
  from pathlib import Path
  
  
@@ -11,7 +11,7 @@ index 0b85c42..7a31f7b 100644
  
  # OpenClaw reads its configuration override from this variable; the installer
  # stamps it into every child command so the children use the selected config.
-@@ -654,7 +654,32 @@ def resolved_config_path(args):
+@@ -698,7 +698,32 @@ def resolved_config_path(args):
      ``~`` is expanded but the spelling is otherwise kept as given, so a symlinked
      config path stays the path the user selected and matches what apply_config writes.
      """
@@ -45,7 +45,7 @@ index 0b85c42..7a31f7b 100644
  
  
  def openclaw_env(args, *, base=None):
-@@ -1109,7 +1134,7 @@ def print_gateway_logs(args):
+@@ -1162,7 +1187,7 @@ def print_gateway_logs(args):
      except (FileNotFoundError, subprocess.TimeoutExpired):
          pass
  
@@ -54,7 +54,7 @@ index 0b85c42..7a31f7b 100644
      if log_path.exists():
          print(tail_file(log_path))
  
-@@ -1372,7 +1397,7 @@ def find_tokenless_adapter_dir():
+@@ -1418,7 +1443,7 @@ def find_tokenless_adapter_dir():
      candidates = [
          os.environ.get("ANOLISA_TOKENLESS_ADAPTER_DIR", ""),
          "/usr/share/anolisa/adapters/tokenless",
@@ -63,7 +63,7 @@ index 0b85c42..7a31f7b 100644
      ]
      # Also try relative to the script's own location (source tree layout)
      script_dir = Path(__file__).resolve().parent
-@@ -1568,7 +1593,7 @@ def parse_args():
+@@ -1614,7 +1639,7 @@ def parse_args():
      )
      parser.add_argument(
          "--gateway-log",

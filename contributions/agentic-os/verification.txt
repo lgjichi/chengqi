@@ -1,7 +1,9 @@
 Date: 2026-12-08 Asia/Shanghai
 Host: Windows
 Python: uv cpython-3.11.15
-Upstream: 441af01c6d3691fb8fc2a18998e2498b76bafbd1
+Base: da777898ae157e3d390bf7524572babee1d649a6
+Commit: 38a8388a7190646f757edbf066e03279d86d7e2f
+Draft: https://github.com/agentic-os-org/ANOLISA/pull/11988
 Docs: https://docs.python.org/3/library/os.path.html#os.path.expanduser
 Windows since Python 3.8 does not consult HOME. Order is USERPROFILE, then HOMEDRIVE+HOMEPATH.
 
@@ -12,7 +14,7 @@ Before the fix, Python 3.12:
 FAIL. Expanded path was C:\Users\jichilin\.openclaw\openclaw.json.
 Expected path was the temporary HOME\.openclaw\openclaw.json.
 
-After the fallback correction, from src/os-skills, Python 3.11.15. The full os-skills suite was not rerun.
+After fast-forwarding to da777898 and reapplying the patch, from src/os-skills, Python 3.11.15. The full os-skills suite was not rerun.
 
   uv run --python 3.11 python -m unittest tests.test_install_openclaw_config_env.ConfigEnvTestCase.test_env_expands_a_home_relative_config_path tests.test_install_openclaw_config_env.ConfigEnvTestCase.test_tilde_prefers_absolute_home_over_userprofile tests.test_install_openclaw_config_env.ConfigEnvTestCase.test_missing_or_relative_home_keeps_platform_expansion tests.test_install_openclaw_config_env.ConfigEnvTestCase.test_other_user_tilde_is_not_rewritten_to_home tests.test_install_openclaw_config_env.ConfigEnvTestCase.test_env_keeps_the_symlink_spelling_of_the_config_path tests.test_install_openclaw_config_env.ConfigEnvTestCase.test_state_paths_follow_the_selected_config -v
 
@@ -31,3 +33,8 @@ Pre-existing on Windows; the stub is not a Win32 application.
 git diff --check: no whitespace errors.
 
 Not run: Linux. Not rerun: unittest discover -s src/os-skills/tests. That earlier Windows run was not all green.
+
+No extra workflow was added on the fork. gh pr checks 11988 at submission showed only:
+  Auto Label pass
+  DingTalk Notification pass
+CI / PR Lint and Test OS Skills raw package were not present in that result. The upstream os-skills workflow runs the full unittest discover on the upstream self-hosted Linux runner.

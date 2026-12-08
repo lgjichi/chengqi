@@ -1,6 +1,11 @@
 # ANOLISA os-skills: Windows 忽略绝对 HOME
 
-未发 PR、issue 或评论，也没有 `/claim`。补丁只在本地。
+Draft PR 已开，未合并，也没有 `/claim` 或额外评论。这不是已生效的比赛贡献。
+
+- Draft: https://github.com/agentic-os-org/ANOLISA/pull/11988
+- Fork: https://github.com/lgjichi/ANOLISA
+- Branch: `codex/skill/windows-absolute-home`
+- Commit: `38a8388a7190646f757edbf066e03279d86d7e2f`
 
 ## 缺陷
 
@@ -12,7 +17,7 @@
 
 ## 规则与撞车核查
 
-查核日期：2026-12-08（Asia/Shanghai）。已读根 `AGENTS.md`、`CONTRIBUTING.md`、`specs/contributor-onboarding-guide.md`、`specs/issue-claim-and-pr-lifecycle.md`。`src/os-skills/` 没有 scoped `AGENTS.md`。tokenless scoped 规则读过，本次没改 tokenless。
+查核日期：2026-12-08（Asia/Shanghai）。已读最新上游根 `AGENTS.md`、`CONTRIBUTING.md`、`specs/commit-message-standard.md`、`specs/contributor-onboarding-guide.md`、`specs/issue-claim-and-pr-lifecycle.md`，以及 `.github/pull_request_template.md`。`src/os-skills/` 没有 scoped `AGENTS.md`。tokenless scoped 规则读过，本次没改 tokenless。
 
 公开列表里已有正式 PR 的相近缺陷没有重做：
 
@@ -20,25 +25,30 @@
 - [issue 4661](https://github.com/agentic-os-org/ANOLISA/issues/4661)，正式 PR [4679](https://github.com/agentic-os-org/ANOLISA/pull/4679)：Windows venv 的 `Scripts` 路径。
 - [issue 4020](https://github.com/agentic-os-org/ANOLISA/issues/4020) 的空 transport、[issue 10861](https://github.com/agentic-os-org/ANOLISA/issues/10861) 的 `__pycache__`、[issue 11487](https://github.com/agentic-os-org/ANOLISA/issues/11487) 的 PowerShell `#TYPE` 也都有开着的正式 PR。
 
-这个 HOME 展开问题没有对应 issue。检索页：
+提交前把本地 `main` 快进到 `da777898`。该区间有 11 个提交，安装器新增了私有写入和 OpenClaw CLI 预检，但 `expanduser` 的四处调用仍在。补丁自动合上，没有冲突。GitHub 检索没有同缺陷的 open issue 或 open PR。
 
-- https://github.com/agentic-os-org/ANOLISA/issues?q=is%3Aissue+is%3Aopen+label%3Acomponent%3Askill
-- https://github.com/search?q=repo%3Aagentic-os-org%2FANOLISA+openclaw.json+HOME&type=issues
-- https://github.com/search?q=repo%3Aagentic-os-org%2FANOLISA+USERPROFILE&type=issues
+相近但不是同一缺陷：[issue 11870](https://github.com/agentic-os-org/ANOLISA/issues/11870) 已关闭，讲的是 benchmark 配置路径。[issue 8989](https://github.com/agentic-os-org/ANOLISA/issues/8989) 和正式 PR [8985](https://github.com/agentic-os-org/ANOLISA/pull/8985) 改的是 tokenless shell 脚本在 `HOME` 缺失或为空时的行为，不改这个 Python 安装器。没有开 issue，也没有 `/claim`。
 
-相近但不是同一缺陷：[issue 11870](https://github.com/agentic-os-org/ANOLISA/issues/11870)（benchmark 的 OpenClaw 配置路径）。GitHub API 当天被限流，认领标记和 PR 是否为 Draft 以公开页面核对：上面列出的 PR 页面是 Open、非 Draft（`canConvertToDraft` 为可用，状态为 `pullOpened`）。
+检索：
+
+- `repo:agentic-os-org/ANOLISA expanduser HOME openclaw`
+- `repo:agentic-os-org/ANOLISA USERPROFILE install_openclaw`
+- `repo:agentic-os-org/ANOLISA is:pr is:open install_openclaw`
+- `repo:agentic-os-org/ANOLISA is:issue is:open install-openclaw HOME`
 
 ## 文件
 
-- [UPSTREAM_REVISION.txt](UPSTREAM_REVISION.txt)：`441af01c6d3691fb8fc2a18998e2498b76bafbd1`，2026-12-08T17:26:14+08:00。
+- [UPSTREAM_REVISION.txt](UPSTREAM_REVISION.txt)：基线 `da777898ae157e3d390bf7524572babee1d649a6`，2026-12-08T20:16:49+08:00。
 - [patch.diff](patch.diff)
 - [verification.txt](verification.txt)
-- 工作树：`.work/ANOLISA`（浅克隆，未提交）。
+- 工作树：`.work/ANOLISA`，分支 `codex/skill/windows-absolute-home`，已推到 fork。原补丁先 stash，快进后再应用，stash 仍保留。
 
 ## 验证
 
 修复前，Python 3.12 上现有用例失败，展开结果是真实用户目录。
 
-这次验收补充后，只用 Python 3.11.15 重跑 `tests.test_install_openclaw_config_env`，没有重跑全仓。17 个用例里 16 个通过。`test_children_really_read_the_selected_config_not_the_default_fixture` 仍是既有 `WinError 193`：测试里的 `openclaw` 是 `#!/usr/bin/env python3` 脚本，不是 Win32 可执行文件。命令在 [verification.txt](verification.txt)。
+快进到 `da777898` 并重新应用补丁后，只用 Python 3.11.15 重跑 `tests.test_install_openclaw_config_env`，没有重跑全仓。17 个用例里 16 个通过。`test_children_really_read_the_selected_config_not_the_default_fixture` 仍是既有 `WinError 193`：测试里的 `openclaw` 是 `#!/usr/bin/env python3` 脚本，不是 Win32 可执行文件。命令在 [verification.txt](verification.txt)。
 
-没有在 Linux 上重跑。绝对 `HOME` 在 POSIX 上本来就会被 `expanduser` 使用。早先完整 `unittest discover -s src/os-skills/tests` 在这台 Windows 上有既有失败，这次不把那次结果说成全绿。
+没有在 Linux 上重跑，也没有在 fork 上另开 CI。绝对 `HOME` 在 POSIX 上本来就会被 `expanduser` 使用。早先完整 `unittest discover -s src/os-skills/tests` 在这台 Windows 上有既有失败，这次不把那次结果说成全绿。
+
+上游 PR 打开后实际出现的检查只有 `Automation / PR Opened` 里的 `Auto Label` 和 `DingTalk Notification`，查看时都是 pass。`CI / PR Lint` 和 `Test OS Skills raw package` 没有出现在这次检查结果里。`os-skills-prebuilt-ci.yaml` 的任务声明跑在上游自托管 Linux runner，并会执行完整 `python3 -m unittest discover -s src/os-skills/tests`。
