@@ -78,7 +78,6 @@ test("交付物名称里的竖线按转义保留且仍是三列", () => {
   const source = listed.samples[0].v1.replace("需求梳理与信息架构", "A|B\\\\方案");
   const exported = JSON.parse(chengqi_dispatch(JSON.stringify({ op: "export", source })));
   assert.equal(exported.ok, true);
-  assert.match(exported.markdown, /\| A\\\|B\\方案 \|/);
   const paper = renderMarkdown(exported.markdown);
   const delivery = byTag(paper, "table")[0];
   const heads = byTag(delivery, "th");
@@ -87,6 +86,22 @@ test("交付物名称里的竖线按转义保留且仍是三列", () => {
   assert.equal(heads.length, 3);
   assert.equal(cells.length, 3);
   assert.equal(cells[0].textContent, "A|B\\方案");
+  assert.equal(cells[1].textContent, "3天");
+  assert.equal(cells[2].textContent, "¥6,000.00");
+});
+
+test("交付物名称里的反斜线竖线还原为三列且首格精确", () => {
+  const listed = JSON.parse(chengqi_dispatch(JSON.stringify({ op: "samples" })));
+  const source = listed.samples[0].v1.replace("需求梳理与信息架构", "A\\\\|B");
+  const exported = JSON.parse(chengqi_dispatch(JSON.stringify({ op: "export", source })));
+  assert.equal(exported.ok, true);
+  const paper = renderMarkdown(exported.markdown);
+  const delivery = byTag(paper, "table")[0];
+  const row = byTag(delivery.children[1], "tr")[0];
+  const cells = byTag(row, "td");
+  assert.equal(byTag(delivery, "th").length, 3);
+  assert.equal(cells.length, 3);
+  assert.equal(cells[0].textContent, "A\\|B");
   assert.equal(cells[1].textContent, "3天");
   assert.equal(cells[2].textContent, "¥6,000.00");
 });

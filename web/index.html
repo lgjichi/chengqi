@@ -47,7 +47,44 @@
           </div>
           <span class="status-badge" id="parse-badge">核心未就绪</span>
           <button type="button" class="btn tiny" id="reset-sample" disabled>重置样例</button>
+          <button type="button" class="btn tiny ghost" id="ai-toggle" aria-expanded="false" aria-controls="ai-panel">AI 草案副驾</button>
         </div>
+        <section class="ai-panel" id="ai-panel" hidden aria-label="AI 草案副驾">
+          <p class="ai-note">AI 辅助生成草案 · 生成结果将强制经 MoonBit 确定性引擎核验，数值以内核为准。草案金额不是已成交事实。</p>
+          <div class="ai-status" id="ai-status">未连接本地/兼容模型端点</div>
+          <details class="ai-settings">
+            <summary>端点设置</summary>
+            <label>Base URL<input id="ai-base" type="url" value="http://127.0.0.1:18181/v1" autocomplete="off" spellcheck="false"></label>
+            <label>Model<select id="ai-model"><option value="qwen3-0.6b">qwen3-0.6b</option></select></label>
+            <label>API Key（仅内存）<input id="ai-key" type="password" autocomplete="off" placeholder="本地端点可留空"></label>
+            <button type="button" class="btn tiny" id="ai-test">测试连接</button>
+          </details>
+          <fieldset class="ai-modes">
+            <legend>场景</legend>
+            <label><input type="radio" name="ai-mode" value="draft" checked>从客户需求起草 .deal</label>
+            <label><input type="radio" name="ai-mode" value="revise">按客户压价意见修订当前条款</label>
+          </fieldset>
+          <div class="ai-demos">
+            <button type="button" class="btn tiny ghost" id="ai-demo-draft">演示：起草官网需求</button>
+            <button type="button" class="btn tiny ghost" id="ai-demo-revise">演示：按压价修订</button>
+          </div>
+          <textarea id="ai-instruction" class="ai-input" rows="4" placeholder="输入非敏感的需求或压价意见"></textarea>
+          <p class="ai-disclosure" id="ai-disclosure"></p>
+          <div class="ai-actions">
+            <button type="button" class="btn tiny" id="ai-send">生成 .deal 草案</button>
+            <button type="button" class="btn tiny ghost" id="ai-cancel" hidden>取消请求</button>
+          </div>
+          <div class="ai-result" id="ai-result" hidden>
+            <p class="ai-badge" id="ai-badge"></p>
+            <div class="ai-metrics" id="ai-metrics"></div>
+            <ul class="ai-diags" id="ai-diags"></ul>
+            <pre class="ai-source" id="ai-source"></pre>
+            <div class="ai-actions">
+              <button type="button" class="btn tiny" id="ai-repair" hidden>按诊断让模型修正（最多 1 轮）</button>
+              <button type="button" class="btn tiny" id="ai-accept">采用草案到编辑器</button>
+            </div>
+          </div>
+        </section>
         <div class="editor-shell" id="editor-shell">
           <ol class="gutter" id="gutter" aria-hidden="true"></ol>
           <textarea id="source" class="source" spellcheck="false" wrap="off" placeholder="在此编辑 .deal 条款" disabled></textarea>
@@ -230,7 +267,7 @@
     </section>
   </main>
 
-  <footer class="foot">澄契 · 确定性规则与精确账目引擎，非大模型 · 纯本地运行 · 无需 API 密钥 · 不上传任何业务文稿</footer>
+  <footer class="foot">澄契 · MoonBit 核算本地运行 · AI 副驾可选，发送范围见面板提示</footer>
 
   <aside class="drawer" id="drawer" hidden aria-label="客户脱敏报价单">
     <div class="drawer-backdrop" id="drawer-backdrop"></div>

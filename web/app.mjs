@@ -1,5 +1,17 @@
 const $ = (id) => document.getElementById(id);
 
+import {
+  DEFAULT_BASE_URL,
+  DEFAULT_MODEL,
+  DEMO_PROMPTS,
+  REQUEST_TIMEOUT_MS,
+  buildMessagesWithDraft,
+  endpointNotice,
+  probeModels,
+  requestDraft,
+  verifyDraft,
+} from "./ai-copilot.mjs";
+
 const state = {
   engine: null,
   bridge: null,
@@ -15,6 +27,14 @@ const state = {
   quote: null,
   diff: null,
   timer: 0,
+};
+
+const ai = {
+  models: [DEFAULT_MODEL],
+  running: false,
+  controller: null,
+  proposal: null,
+  repairs: 0,
 };
 
 const KIND_LABEL = {
@@ -113,12 +133,14 @@ function setBadge(mode, message) {
 
 function originLabel() {
   if (state.origin === "sample" && !state.dirty) return "内置样例";
+  if (state.origin === "ai") return "AI 草案（已核验）";
   if (state.origin === "local" || state.dirty) return "本地文稿";
   return "未载入";
 }
 
 function sourceKindLabel() {
   if (state.origin === "sample" && !state.dirty) return "内置样例";
+  if (state.origin === "ai") return "AI 草案（已核验）";
   if (state.origin === "local" || state.dirty) return "本地文稿";
   return "未载入";
 }
@@ -868,6 +890,228 @@ function bindDiagnostics() {
   });
 }
 
+function aiMode() {
+  return document.querySelector("input[name='ai-mode']:checked")?.value || "draft";
+}
+
+function setAiStatus(kind, message) {
+  const node = $("ai-status");
+  node.className = `ai-status${kind ? ` is-${kind}` : ""}`;
+  text(node, message);
+}
+
+function refreshAiDisclosure() {
+  const notice = endpointNotice($("ai-base").value, aiMode());
+  text($("ai-disclosure"), notice.ok ? notice.message : notice.error);
+}
+
+function fillModels(ids) {
+  const select = $("ai-model");
+  const current = select.value;
+  clear(select);
+  ids.forEach((id) => select.appendChild(el("option", "", id)));
+  select.value = ids.includes(current) ? current : ids[0];
+  ai.models = ids;
+}
+
+function currentSourceFingerprint() {
+  return state.source;
+}
+
+function clearAiProposal() {
+  ai.proposal = null;
+  $("ai-result").hidden = true;
+  text($("ai-badge"), "");
+  text($("ai-source"), "");
+  clear($("ai-metrics"));
+  clear($("ai-diags"));
+  $("ai-accept").disabled = true;
+  $("ai-repair").hidden = true;
+}
+
+function renderProposal(proposal) {
+  const host = $("ai-result");
+  host.hidden = false;
+  const badge = $("ai-badge");
+  const metrics = $("ai-metrics");
+  const diags = $("ai-diags");
+  clear(metrics);
+  clear(diags);
+  text($("ai-source"), proposal.source);
+  const stale = proposal.baseFingerprint !== currentSourceFingerprint();
+  const passed = proposal.verified.ok && !stale;
+  badge.className = `ai-badge is-${passed ? "ok" : "bad"}`;
+  if (stale) {
+    text(badge, "文稿已变化，这份草案已过期，不能采用");
+  } else if (proposal.verified.ok) {
+    text(badge, "MoonBit 核验通过 · 0 错误 · 金额只是草案核验值");
+  } else {
+    const count = proposal.verified.diagnostics.length;
+    text(badge, `AI 草案未通过 MoonBit 核验（${count} 处错误）`);
+  }
+  const ledger = proposal.verified.ledger;
+  if (ledger && !stale) {
+    [
+      `含税总价 ${fen(ledger.quote_fen)}`,
+      `预计净利润 ${fen(ledger.profit_fen)}`,
+      `真实毛利率 ${bps(ledger.margin_bps)}`,
+      `最大垫资缺口 ${fen(ledger.max_gap_fen)}`,
+    ].forEach((line) => metrics.appendChild(el("span", "", line)));
+    const delta = proposal.verified.diff;
+    if (delta?.ok) {
+      metrics.appendChild(el("span", "", `利润变化 ${signedFen(delta.profit_delta_fen)}`));
+      metrics.appendChild(el("span", "", `毛利变化 ${signedBps(delta.margin_delta_bps)}`));
+      metrics.appendChild(el("span", "", `垫资变化 ${signedFen(delta.gap_delta_fen)}`));
+    }
+  }
+  proposal.verified.diagnostics.forEach((item) => {
+    diags.appendChild(el("li", "", `${item.line ?? "?"}:${item.column ?? "?"} ${item.code || ""} ${item.message || ""} ${item.suggestion || ""}`));
+  });
+  const repair = $("ai-repair");
+  repair.hidden = passed || stale || ai.repairs >= 1 || proposal.verified.diagnostics.length === 0;
+  $("ai-accept").disabled = !passed;
+}
+
+async function runAi(repair) {
+  if (ai.running || !state.dispatch) return;
+  if (repair && ai.repairs >= 1) return;
+  const mode = aiMode();
+  if (mode === "revise" && !validResult(state.current)) {
+    setAiStatus("bad", "修订模式只发送已通过 MoonBit 核验的当前条款");
+    return;
+  }
+  const built = buildMessagesWithDraft({
+    mode,
+    instruction: $("ai-instruction").value,
+    currentSource: state.source,
+    diagnostics: repair ? ai.proposal?.verified.diagnostics : [],
+    previousDraft: repair ? ai.proposal?.source : "",
+  });
+  if (!built.ok) {
+    setAiStatus("bad", built.error);
+    return;
+  }
+  const notice = endpointNotice($("ai-base").value, mode);
+  if (!notice.ok) {
+    setAiStatus("bad", notice.error);
+    return;
+  }
+  const baseFingerprint = currentSourceFingerprint();
+  ai.controller = new AbortController();
+  const timer = window.setTimeout(() => ai.controller.abort("timeout"), REQUEST_TIMEOUT_MS);
+  ai.running = true;
+  clearAiProposal();
+  $("ai-send").disabled = true;
+  $("ai-repair").disabled = true;
+  $("ai-cancel").hidden = false;
+  setAiStatus("", repair ? "正在按诊断修正" : "正在生成草案");
+  try {
+    const draft = await requestDraft({
+      baseUrl: $("ai-base").value,
+      apiKey: $("ai-key").value,
+      model: $("ai-model").value,
+      messages: built.messages,
+      signal: ai.controller.signal,
+    });
+    if (!draft.ok) {
+      setAiStatus("bad", draft.error);
+      return;
+    }
+    const verified = verifyDraft(state.dispatch, {
+      mode,
+      source: draft.source,
+      currentSource: baseFingerprint,
+    });
+    ai.proposal = { source: draft.source, mode, baseFingerprint, verified };
+    if (repair) ai.repairs += 1;
+    else ai.repairs = 0;
+    renderProposal(ai.proposal);
+    setAiStatus(verified.ok ? "ok" : "bad", verified.ok ? "草案已生成，等待人工采用" : "草案已被 MoonBit 拦截");
+  } finally {
+    window.clearTimeout(timer);
+    ai.running = false;
+    ai.controller = null;
+    $("ai-send").disabled = false;
+    $("ai-repair").disabled = false;
+    $("ai-cancel").hidden = true;
+  }
+}
+
+function adoptProposal() {
+  const proposal = ai.proposal;
+  if (!proposal || proposal.baseFingerprint !== currentSourceFingerprint() || !proposal.verified.ok) {
+    if (proposal) renderProposal(proposal);
+    setAiStatus("bad", "不能采用过期或未通过核验的草案");
+    return;
+  }
+  state.source = proposal.source;
+  state.origin = "ai";
+  state.dirty = true;
+  $("source").value = proposal.source;
+  resetScenarioControls();
+  evaluate();
+  setAiStatus("ok", "已采用到编辑器。来源标记为 AI 草案（已核验）。");
+}
+
+function bindAi() {
+  $("ai-toggle").addEventListener("click", () => {
+    const panel = $("ai-panel");
+    panel.hidden = !panel.hidden;
+    $("ai-toggle").setAttribute("aria-expanded", String(!panel.hidden));
+    refreshAiDisclosure();
+  });
+  $("ai-base").addEventListener("input", refreshAiDisclosure);
+  document.querySelectorAll("input[name='ai-mode']").forEach((input) => {
+    input.addEventListener("change", refreshAiDisclosure);
+  });
+  $("ai-demo-draft").addEventListener("click", () => {
+    const demo = DEMO_PROMPTS.find((item) => item.mode === "draft");
+    $("ai-instruction").value = demo.text;
+    document.querySelector("input[value='draft']").checked = true;
+    refreshAiDisclosure();
+  });
+  $("ai-demo-revise").addEventListener("click", () => {
+    const demo = DEMO_PROMPTS.find((item) => item.mode === "revise");
+    $("ai-instruction").value = demo.text;
+    document.querySelector("input[value='revise']").checked = true;
+    refreshAiDisclosure();
+  });
+  $("ai-test").addEventListener("click", async () => {
+    const button = $("ai-test");
+    button.disabled = true;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort("timeout"), REQUEST_TIMEOUT_MS);
+    setAiStatus("", "正在读取 /v1/models");
+    try {
+      const found = await probeModels({
+        baseUrl: $("ai-base").value,
+        apiKey: $("ai-key").value,
+        signal: controller.signal,
+      });
+      if (!found.ok) {
+        setAiStatus("bad", `未连接：${found.error}`);
+        return;
+      }
+      fillModels(found.models);
+      setAiStatus("ok", `已连接，发现 ${found.models.length} 个模型`);
+    } finally {
+      window.clearTimeout(timer);
+      button.disabled = false;
+    }
+  });
+  $("ai-send").addEventListener("click", () => {
+    runAi(false).catch((error) => setAiStatus("bad", error instanceof Error ? error.message : "生成失败"));
+  });
+  $("ai-repair").addEventListener("click", () => {
+    runAi(true).catch((error) => setAiStatus("bad", error instanceof Error ? error.message : "修正失败"));
+  });
+  $("ai-cancel").addEventListener("click", () => ai.controller?.abort("cancel"));
+  $("ai-accept").addEventListener("click", adoptProposal);
+  $("source").addEventListener("input", () => {
+    if (ai.proposal) renderProposal(ai.proposal);
+  });
+}
+
 async function loadEngine() {
   const moduleUrl = new URL("./vendor/chengqi.js", import.meta.url);
   let mod;
@@ -911,6 +1155,7 @@ if (typeof document !== "undefined") {
   bindQuote();
   bindFiles();
   bindDiagnostics();
+  bindAi();
   syncGutter();
   loadEngine();
 }

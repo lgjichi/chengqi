@@ -640,3 +640,84 @@ main { padding: 16px; min-width: 0; max-width: 100%; }
     box-shadow: none;
   }
 }
+
+.ai-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+
+.ai-panel[hidden] { display: none; }
+
+.ai-note, .ai-disclosure, .ai-status {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ai-note {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: #e7f0ee;
+  color: var(--accent-primary);
+}
+
+.ai-status.is-ok { color: var(--status-safe); }
+.ai-status.is-bad { color: var(--status-danger); }
+
+.ai-settings, .ai-modes {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.ai-settings label, .ai-modes label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.ai-settings input, .ai-settings select, .ai-input {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  color: inherit;
+  font: inherit;
+}
+
+.ai-settings input, .ai-settings select { height: 30px; padding: 0 8px; }
+.ai-input { min-height: 88px; padding: 8px; resize: vertical; }
+.ai-modes label { flex-direction: row; align-items: center; }
+.ai-demos, .ai-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.ai-badge {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
+
+.ai-badge.is-ok { background: var(--status-safe-bg); color: var(--status-safe); }
+.ai-badge.is-bad { background: var(--status-danger-bg); color: var(--status-danger); }
+.ai-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; }
+.ai-diags { margin: 0; padding-left: 18px; font-size: 12px; }
+.ai-source {
+  max-height: 220px;
+  margin: 0;
+  overflow: auto;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  white-space: pre;
+  font-size: 12px;
+}
