@@ -1,0 +1,8 @@
+target/
+_build/
+node_modules/
+.work/
+*.log
+.DS_Store
+Thumbs.db
+web/vendor/chengqi.js
