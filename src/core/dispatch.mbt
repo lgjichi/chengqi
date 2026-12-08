@@ -1,21 +1,6 @@
 fn json_escape(value : String) -> String {
-  let mut out = ""
-  for ch in value {
-    if ch == '\\' {
-      out = out + "\\\\"
-    } else if ch == '"' {
-      out = out + "\\\""
-    } else if ch == '\n' {
-      out = out + "\\n"
-    } else if ch == '\r' {
-      out = out + "\\r"
-    } else if ch == '\t' {
-      out = out + "\\t"
-    } else {
-      out = out + ch.to_string()
-    }
-  }
-  out
+  let encoded = Json::string(value).stringify()
+  encoded[1:encoded.length() - 1].to_owned()
 }
 
 fn j_string(value : String) -> String {
