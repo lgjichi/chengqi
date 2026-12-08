@@ -46,7 +46,9 @@ fn one_line(value : String) -> String {
 fn table_cell(value : String) -> String {
   let mut text = ""
   for ch in value {
-    if ch == '|' {
+    if ch == '\\' {
+      text = text + "\\\\"
+    } else if ch == '|' {
       text = text + "\\|"
     } else if ch == '\n' || ch == '\r' {
       text = text + " "
