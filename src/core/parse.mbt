@@ -266,6 +266,16 @@ fn field_column(line : String, key : String) -> Int32 {
   }
 }
 
+fn duplicate_name(names : Array[String], name : String) -> Bool {
+  let mut found = false
+  for existing in names {
+    if existing == name {
+      found = true
+    }
+  }
+  found
+}
+
 fn require_header(draft : Draft) -> Bool {
   let mut ok = true
   match draft.project {
@@ -545,10 +555,14 @@ fn parse_line(draft : Draft, line_no : Int32, raw : String) -> Unit {
         match read_quoted(line, cursor) {
           Err(reason) => error(draft, "QUOTED_TEXT_INVALID", line_no, cursor + 1, "交付物" + reason, "写：交付物 \"名称\" 工期 3天 单价 6000 外包 0")
           Ok((name, name_next)) => {
+            let name_at = cursor + 1
             let mut cursor = skip_space(line, name_next)
             let mut days : Int32? = None
             let mut price : Int64? = None
             let mut outsource : Int64? = None
+            let mut seen_days = false
+            let mut seen_price = false
+            let mut seen_outsource = false
             let mut failed = false
             while cursor < line.length() && !failed {
               let (key, key_next) = read_token(line, cursor)
@@ -556,19 +570,37 @@ fn parse_line(draft : Draft, line_no : Int32, raw : String) -> Unit {
               let (value, value_next) = read_token(line, value_cursor)
               match key {
                 "工期" =>
+                  if seen_days {
+                    error(draft, "DUPLICATE_FIELD", line_no, cursor + 1, "交付物“" + name + "”的工期重复", "同一交付物只写一次工期")
+                    failed = true
+                  } else {
+                    seen_days = true
                   match parse_positive_days(value) {
                     Some(parsed) => days = Some(parsed)
                     None => { error(draft, "DURATION_INVALID", line_no, value_cursor + 1, "工期必须是正整数天", "写：工期 3天"); failed = true }
                   }
+                  }
                 "单价" =>
+                  if seen_price {
+                    error(draft, "DUPLICATE_FIELD", line_no, cursor + 1, "交付物“" + name + "”的单价重复", "同一交付物只写一次单价")
+                    failed = true
+                  } else {
+                    seen_price = true
                   match parse_money_yuan(value) {
                     Some(parsed) => price = Some(parsed)
                     None => { error(draft, "PRICE_INVALID", line_no, value_cursor + 1, "单价不是合法金额", "写：单价 6000"); failed = true }
                   }
+                  }
                 "外包" =>
+                  if seen_outsource {
+                    error(draft, "DUPLICATE_FIELD", line_no, cursor + 1, "交付物“" + name + "”的外包重复", "同一交付物只写一次外包")
+                    failed = true
+                  } else {
+                    seen_outsource = true
                   match parse_money_yuan(value) {
                     Some(parsed) => outsource = Some(parsed)
                     None => { error(draft, "OUTSOURCE_INVALID", line_no, value_cursor + 1, "外包不是合法金额", "写：外包 0"); failed = true }
+                  }
                   }
                 _ => { error(draft, "DELIVERABLE_FIELD_INVALID", line_no, cursor + 1, "无法识别交付物字段 " + key, "只使用工期、单价、外包三个字段"); failed = true }
               }
@@ -580,7 +612,15 @@ fn parse_line(draft : Draft, line_no : Int32, raw : String) -> Unit {
                   if name.trim() == "" {
                     error(draft, "EMPTY_TEXT", line_no, cursor + 1, "交付物名称不能为空", "填入交付物名称")
                   } else {
-                    draft.deliverables.push({ name, days: parsed_days, price_fen: parsed_price, outsource_fen: parsed_outsource, line: line_no })
+                    let names : Array[String] = []
+                    for item in draft.deliverables {
+                      names.push(item.name)
+                    }
+                    if duplicate_name(names, name) {
+                      error(draft, "DUPLICATE_NAME", line_no, name_at, "交付物“" + name + "”名称重复", "同一份报价里每项交付物使用不同名称")
+                    } else {
+                      draft.deliverables.push({ name, days: parsed_days, price_fen: parsed_price, outsource_fen: parsed_outsource, line: line_no })
+                    }
                   }
                 _ => error(draft, "DELIVERABLE_INCOMPLETE", line_no, 1, "交付物缺少工期、单价或外包", "按“工期 3天 单价 6000 外包 0”补全")
               }
@@ -591,6 +631,7 @@ fn parse_line(draft : Draft, line_no : Int32, raw : String) -> Unit {
         match read_quoted(line, cursor) {
           Err(reason) => error(draft, "QUOTED_TEXT_INVALID", line_no, cursor + 1, "付款" + reason, "写：付款 \"签约启动\" 比例 40% 第 0天")
           Ok((name, name_next)) => {
+            let name_at = cursor + 1
             let ratio_key_at = skip_space(line, name_next)
             let (ratio_key, ratio_key_next) = read_token(line, ratio_key_at)
             let ratio_at = skip_space(line, ratio_key_next)
@@ -604,8 +645,18 @@ fn parse_line(draft : Draft, line_no : Int32, raw : String) -> Unit {
                   error(draft, "TRAILING_TEXT", line_no, day_next + 1, "付款行有多余内容", "只保留比例和天数")
                 } else if ratio <= 0 {
                   error(draft, "PAYMENT_RATIO_INVALID", line_no, ratio_at + 1, "付款比例必须大于 0", "写：比例 40%")
+                } else if name.trim() == "" {
+                  error(draft, "EMPTY_TEXT", line_no, name_at, "付款名称不能为空", "填入付款节点名称")
                 } else {
-                  draft.payments.push({ name, ratio_bps: ratio, day: parsed_day, line: line_no })
+                  let names : Array[String] = []
+                  for item in draft.payments {
+                    names.push(item.name)
+                  }
+                  if duplicate_name(names, name) {
+                    error(draft, "DUPLICATE_NAME", line_no, name_at, "付款“" + name + "”名称重复", "同一份报价里每个付款节点使用不同名称")
+                  } else {
+                    draft.payments.push({ name, ratio_bps: ratio, day: parsed_day, line: line_no })
+                  }
                 }
               _ => error(draft, "PAYMENT_INVALID", line_no, ratio_key_at + 1, "付款格式不正确", "写：付款 \"签约启动\" 比例 40% 第 0天")
             }
@@ -615,6 +666,7 @@ fn parse_line(draft : Draft, line_no : Int32, raw : String) -> Unit {
         match read_quoted(line, cursor) {
           Err(reason) => error(draft, "QUOTED_TEXT_INVALID", line_no, cursor + 1, "支出" + reason, "写：支出 \"视觉外包首款\" 金额 4000 第 4天")
           Ok((name, name_next)) => {
+            let name_at = cursor + 1
             let amount_key_at = skip_space(line, name_next)
             let (amount_key, amount_key_next) = read_token(line, amount_key_at)
             let amount_at = skip_space(line, amount_key_next)
@@ -626,8 +678,18 @@ fn parse_line(draft : Draft, line_no : Int32, raw : String) -> Unit {
               ("金额", Some(amount), Some(parsed_day)) =>
                 if skip_space(line, day_next) != line.length() {
                   error(draft, "TRAILING_TEXT", line_no, day_next + 1, "支出行有多余内容", "只保留金额和天数")
+                } else if name.trim() == "" {
+                  error(draft, "EMPTY_TEXT", line_no, name_at, "支出名称不能为空", "填入支出名称")
                 } else {
-                  draft.payouts.push({ name, amount_fen: amount, day: parsed_day, line: line_no })
+                  let names : Array[String] = []
+                  for item in draft.payouts {
+                    names.push(item.name)
+                  }
+                  if duplicate_name(names, name) {
+                    error(draft, "DUPLICATE_NAME", line_no, name_at, "支出“" + name + "”名称重复", "同一份报价里每笔支出使用不同名称")
+                  } else {
+                    draft.payouts.push({ name, amount_fen: amount, day: parsed_day, line: line_no })
+                  }
                 }
               _ => error(draft, "PAYOUT_INVALID", line_no, amount_key_at + 1, "支出格式不正确", "写：支出 \"视觉外包首款\" 金额 4000 第 4天")
             }
