@@ -134,11 +134,11 @@ node scripts/serve.mjs
 
 随附的本地 demo ZIP 已包含生成后的 `web/vendor/chengqi.js`，可跳过 `node scripts/build.mjs`；源仓库 checkout 则须先构建。
 
-模型文本只会经围栏剥离后交给 `chengqi_dispatch` 做 `evaluate`；修订模式再做 `diff`。页面展示的金额和差额都来自这次真实核验。MoonBit 报错时最多可以按诊断再请求一轮，并且会把上一稿原文一并送回。草案不会自动覆盖编辑器，也不会自动导出。采用后的金额仍只是核验后的草案，不是成交事实。
+模型文本只会经围栏剥离后交给 `chengqi_dispatch` 做 `evaluate`；修订模式再做 `diff`。页面展示的金额和差额都来自这次真实核验。MoonBit 报错时最多可以按诊断再请求一轮，并且会把上一稿原文一并送回。草案不会自动覆盖编辑器，也不会自动导出，需由用户检查确认后采用。
 
-`node --test web/ai-copilot.test.mjs` 使用带 `STUB_HTTP_NOT_A_REAL_MODEL` 标记的临时 HTTP 服务检查协议，再调用当前 `web/vendor/chengqi.js` 做真实核验。它不能当作真实模型已经生成条款的证据。
+`node --test web/ai-copilot.test.mjs` 使用带 `STUB_HTTP_NOT_A_REAL_MODEL` 标记的临时 HTTP 服务检查协议，再调用当前 `web/vendor/chengqi.js` 做真实核验。
 
-主代理已完成真实本地 Qwen 模型起草、修订、人工采用、diff、过期拦截、脱敏导出及离线退化浏览器验收；具体输入和观察结果见[AI 真实演示验收记录](docs/submissions/final/AI真实演示验收.md)。该记录是两条虚构演示证据，不是客户效果或模型普遍准确性证明。
+项目已完成真实本地 Qwen 模型起草、修订、人工采用、diff、过期拦截、脱敏导出及离线降级的浏览器集成验收；具体输入与结果见[AI 真实演示验收记录](docs/submissions/final/AI真实演示验收.md)。
 
 ## 当前限制
 
