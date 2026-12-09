@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700">
+  <rect width="1200" height="700" fill="#F2F7F6"/>
+  <g font-family="Microsoft YaHei, Segoe UI, sans-serif">
+    <rect x="36" y="36" width="340" height="250" rx="16" fill="#0F2937"/>
+    <text x="206" y="132" text-anchor="middle" fill="#F2F7F6" font-size="32" font-weight="700">1 用户输入</text>
+    <text x="206" y="180" text-anchor="middle" fill="#F2F7F6" font-size="24">自然语言需求</text>
+    <text x="206" y="216" text-anchor="middle" fill="#F2F7F6" font-size="24">或已有 .deal</text>
+
+    <rect x="430" y="36" width="340" height="250" rx="16" fill="#FFFFFF" stroke="#0D7A6F" stroke-width="4"/>
+    <text x="600" y="118" text-anchor="middle" fill="#0F2937" font-size="32" font-weight="700">2 模型起草</text>
+    <text x="600" y="166" text-anchor="middle" fill="#0F2937" font-size="24">可选，修订 .deal</text>
+    <text x="600" y="206" text-anchor="middle" fill="#0D7A6F" font-size="24">只出草案，不算账</text>
+
+    <rect x="824" y="36" width="340" height="250" rx="16" fill="#0D7A6F"/>
+    <text x="994" y="110" text-anchor="middle" fill="#F2F7F6" font-size="32" font-weight="700">3 MoonBit</text>
+    <text x="994" y="158" text-anchor="middle" fill="#F2F7F6" font-size="24">核验、核算、diff</text>
+    <text x="994" y="198" text-anchor="middle" fill="#F2F7F6" font-size="24">Web 与 CLI 共用</text>
+
+    <rect x="824" y="414" width="340" height="250" rx="16" fill="#FFFFFF" stroke="#0F2937" stroke-width="4"/>
+    <text x="994" y="510" text-anchor="middle" fill="#0F2937" font-size="32" font-weight="700">4 预览诊断</text>
+    <text x="994" y="566" text-anchor="middle" fill="#0F2937" font-size="24">只显示核心结果</text>
+
+    <rect x="430" y="414" width="340" height="250" rx="16" fill="#FFFFFF" stroke="#0D7A6F" stroke-width="4"/>
+    <text x="600" y="500" text-anchor="middle" fill="#0F2937" font-size="32" font-weight="700">5 人工采用</text>
+    <text x="600" y="552" text-anchor="middle" fill="#0F2937" font-size="24">核验通过且未过期</text>
+
+    <rect x="36" y="414" width="340" height="250" rx="16" fill="#0F2937"/>
+    <text x="206" y="500" text-anchor="middle" fill="#F2F7F6" font-size="32" font-weight="700">6 客户导出</text>
+    <text x="206" y="552" text-anchor="middle" fill="#F2F7F6" font-size="24">不含成本、利润</text>
+    <text x="206" y="588" text-anchor="middle" fill="#F2F7F6" font-size="24">和内部预警</text>
+
+    <path d="M376 161 H430" stroke="#0F2937" stroke-width="4" fill="none"/>
+    <path d="M770 161 H824" stroke="#0D7A6F" stroke-width="4" fill="none"/>
+    <path d="M994 286 V414" stroke="#0F2937" stroke-width="4" fill="none"/>
+    <path d="M824 539 H770" stroke="#0D7A6F" stroke-width="4" fill="none"/>
+    <path d="M430 539 H376" stroke="#0F2937" stroke-width="4" fill="none"/>
+    <path d="M430 161 l-14-8 v16 z" fill="#0F2937"/>
+    <path d="M824 161 l-14-8 v16 z" fill="#0D7A6F"/>
+    <path d="M994 414 l-8-14 h16 z" fill="#0F2937"/>
+    <path d="M770 539 l14-8 v16 z" fill="#0D7A6F"/>
+    <path d="M376 539 l14-8 v16 z" fill="#0F2937"/>
+  </g>
+</svg>

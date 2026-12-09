@@ -1,10 +1,10 @@
 # Agentic OS 开源贡献赛独立贡献草案：os-skills / OpenClaw Windows HOME 修复
 
 参赛者：**GitHub ID lgjichi（由已连接 GitHub 账号核实）；真实姓名待本人填写**  
-状态：**上游 draft PR #11988 为 OPEN，尚未合并；当前不计比赛有效贡献**
+状态：**截至 2026-12-09 复核，PR #11988 为 OPEN draft，未合并；不计比赛有效贡献**
 核对日期：2026-12-08（北京时间）
 
-> 这是与澄契主项目独立的 ANOLISA `os-skills` 贡献，不以澄契产品申报或代替赛题成果。主代理独立核验到上游 draft PR [#11988](https://github.com/agentic-os-org/ANOLISA/pull/11988)，标题为 `fix(skill): honor absolute HOME on Windows`，状态 OPEN。
+> 这是与澄契主项目独立的 ANOLISA `os-skills` 贡献，不以澄契产品申报或代替赛题成果。主代理于 2026-12-09 复核上游 PR [#11988](https://github.com/agentic-os-org/ANOLISA/pull/11988)：`state=open`、`draft=true`、`merged=false`、`merged_at=null`，`updated_at=2026-12-08T12:46:38Z`。本次未检查 review 或 comments。
 
 ## 赛事规则摘要
 
@@ -33,13 +33,9 @@ Windows 下，`install_openclaw.py` 使用 `Path.expanduser()` 展开 `~/.opencl
 - 未在 Linux 上验证；未重跑完整 `unittest discover`。本段仅报告 6 个目标回归和 diff whitespace 检查，不声称全套测试通过。
 - PR #11988 当前为 OPEN draft，尚未合并；补丁通过 6 个目标回归不等于赛事计分。
 
-## 若决定提交上游，仍需完成的检查
+## 当前后续状态
 
-1. 阅读 [ANOLISA 主仓库](https://github.com/agentic-os-org/ANOLISA) 的 `AGENTS`、`CONTRIBUTING` 与 `specs/contributor-onboarding-guide.md`，再按项目链接定位 `os-skills` / `tokenless` 上游仓库。
-2. 确认目标 issue 未被 claim/assignee；检查是否已有覆盖相同工作的非 draft PR。
-3. 对不明确的验收口径，优先先向项目 owner 确认；未经确认不宣称某个方向被上游接受。
-4. PR #11988 已创建为 OPEN draft；继续跟踪 review 和合并状态。
-5. **PR 未合并之前仍不是比赛有效贡献**；Agentic OS 平台报名尚未完成，需本人使用手机办理。
+PR #11988 已作为 OPEN draft 提交，等待上游正常 review；本轮未核查 review/comments。**未合并前不计比赛有效贡献**。Agentic OS 平台报名尚未完成，需本人使用手机办理。
 
 ## 贡献状态记录
 
@@ -69,4 +65,4 @@ PR [#11988](https://github.com/agentic-os-org/ANOLISA/pull/11988) 为 OPEN draft
 - [开放原子大赛赛项页](https://competition.openatom.tech/competitionInfo/a3621254e3edc1797e6600f43fe3d07d)：赛项平台入口；搜索可读条款，直接打开工具无法读取正文。
 - [太乙赛事详情/报名入口](https://www.taiyi.top/competition-details?id=4fb6ad2c-bc98-11f1-8bb8-02420a000047)：报名页面需登录查看动态字段。
 - [ANOLISA 主仓库](https://github.com/agentic-os-org/ANOLISA)：主代理验收的上游主仓库；详细贡献路径按仓库当前规范执行。
-- [推荐贡献 Roadmap](https://github.com/agentic-os-org/ANOLISA/discussions/categories/community-roadmap)：选题参考，仍需检查 issue/PR 状态并确认 owner 口径。
+- [推荐贡献 Roadmap](https://github.com/agentic-os-org/ANOLISA/discussions/categories/community-roadmap)：选题参考；当前候选 PR 已提交，后续按上游正常 review 流程处理。

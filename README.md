@@ -147,3 +147,10 @@ node scripts/serve.mjs
 - 推演折扣限定在 80% 到 105%，首付款调整限定在 10% 到 60%。
 - 还没有账号、数据库、云同步、电子签章、发票识别或支付功能。
 - 当前构建只验证 JavaScript 后端。`moon.mod` 也声明了 `wasm-gc`，但浏览器交付使用 JavaScript 产物。
+
+## 参赛材料
+
+- [材料交接清单](docs/submissions/final/材料交接清单.md)：高邮个人信息栏待本人填写；MoonBit 一页申报正文须本人独立撰写。
+- [运行与演示说明](docs/submissions/final/运行与演示说明.md)
+
+三项赛事报名均尚未完成；材料准备不代表已报名或已提交。
